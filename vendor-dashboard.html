@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vendor Dashboard — LokVyapar</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+
+<div class="gov-ribbon">
+  <div class="container">
+    <span>🇮🇳 Government of Maharashtra — Smart City Initiative · Vendor Portal</span>
+    <span id="live-time"></span>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="header-main">
+    <div class="container">
+      <a href="index.html" class="logo-block">
+        <div class="logo-icon" style="background:var(--orange-500)">🏪</div>
+        <div class="logo-text">
+          <div class="brand-name">LokVyapar</div>
+          <div class="brand-sub">Vendor Portal</div>
+        </div>
+      </a>
+      <nav class="main-nav">
+        <a href="index.html" class="nav-link">← Public Site</a>
+        <div class="nav-divider"></div>
+        <span style="color:var(--blue-100);font-size:0.82rem" id="vendor-user-name"></span>
+        <button class="btn-nav-vendor" onclick="Auth.logout()">Logout</button>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<div class="dash-layout">
+  <!-- SIDEBAR -->
+  <aside class="dash-sidebar">
+    <div class="sidebar-user">
+      <div class="sidebar-user-avatar" style="background:var(--orange-500)">🏪</div>
+      <div class="sidebar-user-name" id="vendor-shop-name">My Shop</div>
+      <div class="sidebar-user-role" id="vendor-user-name-sidebar">Vendor Account</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Overview</div>
+      <a href="#" class="sidebar-link active" data-tab="overview"><span class="s-icon">📊</span> Dashboard</a>
+      <div class="sidebar-section-label">My Shop</div>
+      <a href="#" class="sidebar-link" data-tab="profile"><span class="s-icon">🏪</span> Shop Profile</a>
+      <a href="#" class="sidebar-link" data-tab="analytics"><span class="s-icon">📈</span> My Analytics</a>
+      <div class="sidebar-section-label">Feedback</div>
+      <a href="#" class="sidebar-link" data-tab="reviews"><span class="s-icon">⭐</span> Reviews</a>
+      <a href="#" class="sidebar-link" data-tab="complaints"><span class="s-icon">⚠️</span> Complaints</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-danger btn-sm btn-block" onclick="Auth.logout()">🚪 Logout</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="dash-main">
+
+    <!-- OVERVIEW -->
+    <div class="dash-tab" id="tab-overview">
+      <div class="dash-topbar">
+        <div><h1>Vendor Dashboard</h1><div class="dash-topbar-sub">Your shop performance and activity insights</div></div>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi-card orange"><div class="kpi-icon">📊</div><div class="kpi-value" id="vkpi-score">–</div><div class="kpi-label">Activity Score</div></div>
+        <div class="kpi-card blue"><div class="kpi-icon">💳</div><div class="kpi-value" id="vkpi-txns">–</div><div class="kpi-label">Today's Transactions</div></div>
+        <div class="kpi-card green"><div class="kpi-icon">⭐</div><div class="kpi-value" id="vkpi-reviews">–</div><div class="kpi-label">Total Reviews</div></div>
+        <div class="kpi-card red"><div class="kpi-icon">⚠️</div><div class="kpi-value" id="vkpi-complaints">–</div><div class="kpi-label">Complaints</div></div>
+      </div>
+      <div class="panel-grid">
+        <div class="panel">
+          <div class="panel-header"><h3><span class="ph-icon">📈</span> Weekly Activity Trend</h3></div>
+          <div class="panel-body"><div style="height:200px;position:relative"><canvas id="vd-weekly-chart"></canvas></div></div>
+        </div>
+        <div id="vd-ai-panel" class="panel" style="overflow:hidden"></div>
+      </div>
+      <div class="panel-grid">
+        <div class="panel">
+          <div class="panel-header"><h3><span class="ph-icon">⏱️</span> Hourly Zone Activity</h3></div>
+          <div class="panel-body"><div style="height:200px;position:relative"><canvas id="vd-hourly-chart"></canvas></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h3><span class="ph-icon">📅</span> Daily Trend (14 days)</h3></div>
+          <div class="panel-body"><div style="height:200px;position:relative"><canvas id="vd-daily-chart"></canvas></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PROFILE -->
+    <div class="dash-tab" id="tab-profile" style="display:none">
+      <div class="dash-topbar"><div><h1>Shop Profile</h1><div class="dash-topbar-sub">Update your shop details and information</div></div></div>
+      <div class="panel">
+        <div class="panel-header"><h3><span class="ph-icon">🏪</span> Edit Shop Details</h3></div>
+        <div class="panel-body">
+          <form onsubmit="VendorDash.saveProfile(event)">
+            <div class="grid-2" style="gap:20px">
+              <div class="form-group">
+                <label class="form-label">Shop Name</label>
+                <input type="text" class="form-control" id="vd-name">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Category</label>
+                <input type="text" class="form-control" id="vd-category">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Operating Hours</label>
+                <input type="text" class="form-control" id="vd-hours" placeholder="e.g., 09:00 – 21:00">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Zone</label>
+                <input type="text" class="form-control" id="vd-zone" readonly>
+              </div>
+            </div>
+            <div class="form-group" style="margin-top:4px">
+              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;background:var(--gray-50);border-radius:var(--radius-sm);padding:16px">
+                <div style="text-align:center"><div id="vd-rating" style="font-size:1.4rem;font-weight:700;color:var(--yellow-500)">–</div><div class="text-xs text-muted">Rating</div></div>
+                <div style="text-align:center"><div id="vd-status" style="font-size:1rem;font-weight:700;color:var(--green-700)">–</div><div class="text-xs text-muted">Status</div></div>
+                <div style="text-align:center"><div id="vd-peak" style="font-size:0.9rem;font-weight:700;color:var(--blue-800)">–</div><div class="text-xs text-muted">Peak Hour</div></div>
+                <div style="text-align:center"><div id="vd-since" style="font-size:0.9rem;font-weight:700;color:var(--gray-700)">–</div><div class="text-xs text-muted">Registered</div></div>
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary" style="background:var(--orange-500)">💾 Save Changes</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- ANALYTICS -->
+    <div class="dash-tab" id="tab-analytics" style="display:none">
+      <div class="dash-topbar"><div><h1>My Analytics</h1><div class="dash-topbar-sub">Transaction activity and performance metrics</div></div></div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:20px">
+        <div class="card" style="flex:1;min-width:180px;padding:20px;text-align:center">
+          <div style="font-size:2rem;font-weight:700;color:var(--orange-500)" id="vd-activity">–</div>
+          <div class="text-xs text-muted">Activity Score</div>
+        </div>
+        <div class="card" style="flex:1;min-width:180px;padding:20px;text-align:center">
+          <div style="font-size:2rem;font-weight:700;color:var(--blue-800)" id="vd-txns">–</div>
+          <div class="text-xs text-muted">Today's Transactions</div>
+        </div>
+        <div class="card" style="flex:1;min-width:180px;padding:20px;text-align:center">
+          <div style="font-size:2rem;font-weight:700;color:var(--green-700)" id="vd-avg-rating">–</div>
+          <div class="text-xs text-muted">Average Rating</div>
+        </div>
+        <div class="card" style="flex:1;min-width:180px;padding:20px;text-align:center">
+          <div style="font-size:2rem;font-weight:700;color:var(--gray-700)" id="vd-reviews-big">–</div>
+          <div class="text-xs text-muted">Total Reviews</div>
+        </div>
+        <div class="card" style="flex:1;min-width:180px;padding:20px;text-align:center">
+          <div style="font-size:2rem;font-weight:700;color:var(--red-500)" id="vd-complaints-big">–</div>
+          <div class="text-xs text-muted">Complaints</div>
+        </div>
+      </div>
+      <div id="vd-ai-panel-analytics"></div>
+    </div>
+
+    <!-- REVIEWS -->
+    <div class="dash-tab" id="tab-reviews" style="display:none">
+      <div class="dash-topbar">
+        <div><h1>Customer Reviews</h1><div class="dash-topbar-sub">Reviews submitted by verified customers</div></div>
+        <span id="vd-avg-rating-badge" class="badge badge-warn" style="font-size:0.9rem"></span>
+      </div>
+      <div class="panel">
+        <div class="panel-body" style="padding:0 20px">
+          <div id="vd-reviews-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COMPLAINTS -->
+    <div class="dash-tab" id="tab-complaints" style="display:none">
+      <div class="dash-topbar"><div><h1>Complaints</h1><div class="dash-topbar-sub">Complaints filed against your shop</div></div></div>
+      <div class="alert alert-info"><span>ℹ️</span><div>Complaints are reviewed by government authorities. Work to resolve issues proactively.</div></div>
+      <div class="panel">
+        <div id="vd-complaints-list"></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/vendor-dash.js"></script>
+
+<script>
+function updateClock() {
+  const el = document.getElementById('live-time');
+  if (el) el.textContent = new Date().toLocaleString('en-IN', { weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true });
+}
+updateClock(); setInterval(updateClock, 1000);
+
+document.querySelectorAll('.sidebar-link[data-tab]').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    document.querySelectorAll('.dash-tab').forEach(t=>t.style.display='none');
+    document.getElementById(`tab-${link.dataset.tab}`).style.display='block';
+    document.querySelectorAll('.sidebar-link').forEach(l=>l.classList.remove('active'));
+    link.classList.add('active');
+  });
+});
+
+// Wire analytics tab with extra data
+document.querySelector('.sidebar-link[data-tab="analytics"]').addEventListener('click', () => {
+  const v = LokData.vendors[0];
+  document.getElementById('vd-activity').textContent  = v.activity_score;
+  document.getElementById('vd-txns').textContent      = v.txns_today;
+  const reviews = LokData.getVendorReviews(v.id);
+  const avg = reviews.length ? (reviews.reduce((s,r)=>s+r.rating,0)/reviews.length).toFixed(1) : '–';
+  document.getElementById('vd-avg-rating').textContent     = avg;
+  document.getElementById('vd-reviews-big').textContent    = v.reviews_count;
+  document.getElementById('vd-complaints-big').textContent = v.complaints;
+  AI.renderPredictionsPanel('vd-ai-panel-analytics', v.zone_id);
+});
+
+// Wire avg rating for reviews tab
+document.querySelector('.sidebar-link[data-tab="reviews"]').addEventListener('click', () => {
+  const v = LokData.vendors[0];
+  const reviews = LokData.getVendorReviews(v.id);
+  const avg = reviews.length ? (reviews.reduce((s,r)=>s+r.rating,0)/reviews.length).toFixed(1) : '–';
+  const badge = document.getElementById('vd-avg-rating-badge');
+  if (badge) badge.textContent = `★ ${avg} avg`;
+});
+
+VendorDash.init();
+</script>
+</body>
+</html>

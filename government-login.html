@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Government Login — LokVyapar</title>
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    body { background: var(--blue-900); min-height: 100vh; display: flex; flex-direction: column; }
+    .login-page { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+    .login-card {
+      background: var(--white);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 440px;
+      overflow: hidden;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.3);
+    }
+    .login-card-header {
+      background: linear-gradient(135deg, var(--blue-900), var(--blue-700));
+      padding: 28px 32px;
+      text-align: center;
+    }
+    .login-card-body { padding: 32px; }
+    .gov-seal {
+      width: 72px; height: 72px;
+      background: var(--white);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      margin: 0 auto 14px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+    }
+    .demo-credentials {
+      background: var(--blue-50);
+      border: 1px solid var(--blue-100);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+      margin-bottom: 20px;
+    }
+    .demo-credentials p { color: var(--blue-700); font-size: 0.82rem; margin:0; line-height: 1.7; }
+  </style>
+</head>
+<body>
+
+<!-- Mini Header -->
+<div style="background:var(--blue-900);padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.1)">
+  <div style="max-width:1280px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between">
+    <a href="index.html" style="display:flex;align-items:center;gap:10px">
+      <div class="logo-icon" style="width:36px;height:36px;font-size:1rem">🏛️</div>
+      <span style="color:#fff;font-weight:700">LokVyapar</span>
+    </a>
+    <a href="index.html" style="color:var(--blue-100);font-size:0.82rem">← Back to Home</a>
+  </div>
+</div>
+
+<div class="login-page">
+  <div class="login-card">
+    <div class="login-card-header">
+      <div class="gov-seal">🏛️</div>
+      <h2 style="color:var(--white);font-size:1.2rem;font-weight:700">Government Portal Login</h2>
+      <p style="color:var(--blue-100);font-size:0.82rem;margin-top:6px">Maharashtra Smart City — LokVyapar</p>
+      <div style="margin-top:10px;background:rgba(255,107,0,0.2);border:1px solid rgba(255,107,0,0.4);border-radius:4px;padding:6px 12px;display:inline-block">
+        <span style="color:var(--orange-400);font-size:0.72rem;font-weight:700;letter-spacing:0.5px">🔒 RESTRICTED ACCESS — AUTHORIZED PERSONNEL ONLY</span>
+      </div>
+    </div>
+
+    <div class="login-card-body">
+      <!-- Demo credentials notice -->
+      <div class="demo-credentials">
+        <p><strong>🟡 Demo Mode</strong><br>
+        Email: <code>gov@lokvyapar.in</code><br>
+        Password: <code>any password (4+ chars)</code></p>
+      </div>
+
+      <div id="login-error" class="alert alert-danger" style="display:none"></div>
+
+      <form id="gov-login-form" onsubmit="handleGovLogin(event)">
+        <div class="form-group">
+          <label class="form-label">Official Email ID *</label>
+          <input type="email" class="form-control" id="gov-email" placeholder="user@gov.maharashtra.in" required value="gov@lokvyapar.in">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password *</label>
+          <input type="password" class="form-control" id="gov-password" placeholder="Enter password" required value="demo1234">
+          <div class="form-hint">Use your official government portal credentials</div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg" id="gov-submit-btn">
+          🔓 Login to Government Dashboard
+        </button>
+      </form>
+
+      <div style="text-align:center;margin-top:20px;font-size:0.78rem;color:var(--gray-400)">
+        <p>This portal is for authorized government officials only.<br>Unauthorized access is a punishable offence under IT Act 2000.</p>
+        <p style="margin-top:8px"><a href="vendor-login.html" style="color:var(--blue-600)">Are you a Vendor? Login here →</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/auth.js"></script>
+<script>
+// If already logged in as gov, redirect
+if (Auth.isLoggedIn() && Auth.currentRole() === 'government_admin') {
+  window.location.href = 'government-dashboard.html';
+}
+
+async function handleGovLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById('gov-submit-btn');
+  btn.textContent = 'Logging in…'; btn.disabled = true;
+
+  const email = document.getElementById('gov-email').value;
+  const pass  = document.getElementById('gov-password').value;
+  const result = await Auth.loginGov(email, pass);
+
+  if (result.success) {
+    window.location.href = 'government-dashboard.html';
+  } else {
+    document.getElementById('login-error').style.display = 'flex';
+    document.getElementById('login-error').innerHTML = `<span>❌</span><div>${result.message}</div>`;
+    btn.textContent = '🔓 Login to Government Dashboard';
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>

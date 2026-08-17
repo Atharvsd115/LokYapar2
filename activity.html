@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Activity Intelligence — LokVyapar</title>
+  <meta name="description" content="Detailed commercial activity analytics for Nagpur — hourly, daily, weekly, and monthly transaction data with zone comparisons.">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/map.css">
+  <style>
+    .activity-hero { background: var(--blue-900); padding: 28px 0; }
+    .activity-hero h1 { color: var(--white); font-size: 1.6rem; }
+    .activity-hero p  { color: var(--blue-100); }
+    .chart-card { background: var(--white); border: 1px solid var(--gray-200); border-radius: var(--radius); overflow: hidden; margin-bottom: 20px; box-shadow: var(--shadow-sm); }
+    .chart-card-header { background: var(--blue-800); padding: 12px 18px; color: var(--white); display: flex; align-items: center; justify-content: space-between; }
+    .chart-card-header h3 { font-size: 0.95rem; font-weight: 700; }
+    .chart-card-body { padding: 20px; }
+    .chart-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .zone-selector { background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: var(--white); border-radius: var(--radius-sm); padding: 6px 10px; font-size: 0.82rem; font-family: inherit; }
+    .zone-selector option { background: var(--blue-900); color: var(--white); }
+    @media(max-width:768px){ .chart-row { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="gov-ribbon">
+  <div class="container">
+    <span>🇮🇳 Government of Maharashtra — Smart City Initiative</span>
+    <span id="live-time"></span>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="header-main">
+    <div class="container">
+      <a href="index.html" class="logo-block">
+        <div class="logo-icon">🏛️</div>
+        <div class="logo-text">
+          <div class="brand-name">LokVyapar</div>
+          <div class="brand-sub">Smart Commercial Monitoring · Nagpur</div>
+        </div>
+      </a>
+      <nav class="main-nav">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="index.html#zones" class="nav-link">Activity Zones</a>
+        <a href="index.html#vendors" class="nav-link">Top Vendors</a>
+        <a href="index.html#peak" class="nav-link">Peak Hours</a>
+        <a href="traffic.html" class="nav-link">Traffic Intelligence</a>
+        <a href="activity.html" class="nav-link active">Analytics</a>
+        <div class="nav-divider"></div>
+        <a href="government-login.html" class="btn-nav-gov">Gov Login</a>
+        <a href="vendor-login.html" class="btn-nav-vendor">Vendor Login</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<div class="activity-hero">
+  <div class="container">
+    <div class="flex items-center gap-4" style="flex-wrap:wrap">
+      <div style="flex:1;min-width:240px">
+        <div class="section-eyebrow" style="color:var(--orange-400)">Activity Intelligence</div>
+        <h1>Commercial Activity Analytics</h1>
+        <p>Transaction-based insights — hourly, daily, weekly, monthly trends across Nagpur zones.</p>
+      </div>
+      <div>
+        <div style="color:var(--blue-100);font-size:0.78rem;margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Select Zone</div>
+        <select class="zone-selector" id="zone-select" onchange="onZoneChange(this.value)">
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stats Strip -->
+<div class="stat-strip">
+  <div class="container">
+    <div class="stat-card">
+      <div class="stat-card-icon blue">💳</div>
+      <div class="stat-value" id="as-txns">–</div>
+      <div class="stat-label">Today's Transactions</div>
+      <div class="stat-change up">↑ Zone Total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-icon orange">📊</div>
+      <div class="stat-value" id="as-score">–</div>
+      <div class="stat-label">Activity Score</div>
+      <div class="stat-change up">↑ /100 Index</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-icon green">🏪</div>
+      <div class="stat-value" id="as-vendors">–</div>
+      <div class="stat-label">Active Vendors</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-icon red">⏰</div>
+      <div class="stat-value" id="as-peak">–</div>
+      <div class="stat-label">Peak Hour</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-icon yellow">🤖</div>
+      <div class="stat-value" id="as-conf">87%</div>
+      <div class="stat-label">AI Confidence</div>
+    </div>
+  </div>
+</div>
+
+<!-- Main Content -->
+<section class="section">
+  <div class="container">
+
+    <!-- Hourly + Daily -->
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <h3>⏱️ Hourly Transaction Activity</h3>
+          <span class="text-xs" style="color:var(--blue-100);opacity:0.7">Avg per hour · Selected Zone</span>
+        </div>
+        <div class="chart-card-body">
+          <div class="chart-wrap" style="height:240px">
+            <canvas id="chart-hourly"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <h3>📅 Daily Transaction Volume (Last 14 days)</h3>
+        </div>
+        <div class="chart-card-body">
+          <div class="chart-wrap" style="height:240px">
+            <canvas id="chart-daily"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zone Comparison + Donut -->
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <h3>📍 Zone Activity Comparison</h3>
+        </div>
+        <div class="chart-card-body">
+          <div class="chart-wrap" style="height:280px">
+            <canvas id="chart-zones"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <h3>🍩 Activity Level Distribution</h3>
+        </div>
+        <div class="chart-card-body">
+          <div class="chart-wrap" style="height:280px">
+            <canvas id="chart-donut"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Monthly + Category -->
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <h3>📆 Monthly Activity Trend</h3>
+          <span class="badge" style="background:rgba(255,107,0,0.3);color:#ffa366">Includes AI Forecast</span>
+        </div>
+        <div class="chart-card-body">
+          <div class="chart-wrap" style="height:240px">
+            <canvas id="chart-monthly"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <h3>🏷️ Category Distribution</h3>
+        </div>
+        <div class="chart-card-body">
+          <div class="chart-wrap" style="height:240px">
+            <canvas id="chart-category"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Heatmap -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <h3>🟥 Transaction Heatmap — Hour × Day of Week</h3>
+        <span class="text-xs" style="color:var(--blue-100);opacity:0.7">Darker = higher activity</span>
+      </div>
+      <div class="chart-card-body" style="overflow-x:auto">
+        <div id="heatmap-table"></div>
+      </div>
+    </div>
+
+    <!-- AI Panel -->
+    <div id="activity-ai-panel" class="mt-4"></div>
+
+    <!-- Emerging Zones -->
+    <div class="chart-card mt-4">
+      <div class="chart-card-header">
+        <h3>🚀 Emerging Commercial Zones</h3>
+        <span class="badge" style="background:rgba(255,107,0,0.3);color:#ffa366">🤖 AI Detected</span>
+      </div>
+      <div class="chart-card-body">
+        <div id="emerging-zones"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-bottom" style="border-top:none;padding:20px 0">
+      <span>© 2025 LokVyapar · Government of Maharashtra</span>
+      <a href="index.html" style="color:var(--orange-400)">← Back to Home</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/charts.js"></script>
+
+<script>
+function updateClock() {
+  const el = document.getElementById('live-time');
+  if (el) el.textContent = new Date().toLocaleString('en-IN', { weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true });
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// Populate zone selector
+const zSel = document.getElementById('zone-select');
+LokData.zones.forEach(z => {
+  const opt = document.createElement('option');
+  opt.value = z.id; opt.textContent = z.name;
+  zSel.appendChild(opt);
+});
+
+let charts = {};
+function destroyCharts() {
+  Object.values(charts).forEach(c => { if(c) c.destroy(); });
+  charts = {};
+}
+
+function loadZone(zoneId) {
+  const zone = LokData.getZone(zoneId);
+  if (!zone) return;
+  const vendors = LokData.getZoneVendors(zoneId);
+  const pred = AI.predictPeakHours(zoneId);
+  const txns = vendors.reduce((s,v)=>s+v.txns_today, 0);
+
+  document.getElementById('as-txns').textContent    = txns.toLocaleString();
+  document.getElementById('as-score').textContent   = zone.activity_score;
+  document.getElementById('as-vendors').textContent = zone.vendors;
+  document.getElementById('as-peak').textContent    = zone.peak_hour;
+  document.getElementById('as-conf').textContent    = pred.confidence + '%';
+
+  destroyCharts();
+  charts.hourly   = renderHourlyChart('chart-hourly', zoneId);
+  charts.daily    = renderDailyChart('chart-daily', zoneId);
+  charts.zones    = renderZoneComparisonChart('chart-zones');
+  charts.donut    = renderActivityDonut('chart-donut');
+  charts.monthly  = renderMonthlyChart('chart-monthly');
+  charts.category = renderCategoryPie('chart-category');
+  renderHeatmapTable('heatmap-table', zoneId);
+  AI.renderPredictionsPanel('activity-ai-panel', zoneId);
+  renderEmergingZones();
+}
+
+function renderEmergingZones() {
+  const el = document.getElementById('emerging-zones');
+  if (!el) return;
+  const zones = AI.emergingZones();
+  el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;">` +
+    zones.map(z => `
+      <div style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:var(--radius);padding:16px">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+          <div style="background:var(--orange-100);color:var(--orange-600);width:36px;height:36px;border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:center;font-size:1.1rem">🚀</div>
+          <div>
+            <div style="font-weight:700;color:var(--gray-900)">${z.name}</div>
+            <div style="font-size:0.72rem;color:var(--gray-500)">Activity Score: ${z.score}</div>
+          </div>
+        </div>
+        <div style="font-size:0.82rem;color:var(--gray-700);margin-bottom:8px">${z.prediction}</div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="flex:1;height:4px;background:var(--gray-200);border-radius:2px;overflow:hidden">
+            <div style="height:100%;width:${z.confidence}%;background:var(--orange-500);border-radius:2px"></div>
+          </div>
+          <span style="font-size:0.72rem;color:var(--gray-500)">AI: ${z.confidence}%</span>
+        </div>
+      </div>`).join('') + `</div>`;
+}
+
+function onZoneChange(zoneId) { loadZone(zoneId); }
+
+loadZone('z01');
+</script>
+</body>
+</html>

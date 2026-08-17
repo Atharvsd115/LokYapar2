@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LokVyapar — Smart Commercial Activity Monitoring Platform</title>
+  <meta name="description" content="LokVyapar analyzes commercial activity in Nagpur using authorized UPI transaction signals to help government authorities monitor vendor zones and predict peak hours.">
+
+  <!-- Leaflet -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <!-- Chart.js -->
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Styles -->
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/map.css">
+
+  <style>
+    .zone-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+    .trending-section { background: var(--blue-900); padding: 40px 0; }
+    .trending-section h2, .trending-section .section-eyebrow { color: var(--white); }
+    .trending-section .section-header { border-bottom-color: rgba(255,255,255,0.15); }
+    .mobile-nav-menu {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: var(--blue-900);
+      z-index: 1001;
+      padding: 24px;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .mobile-nav-menu.open { display: flex; }
+    .mobile-nav-close {
+      align-self: flex-end;
+      background: none;
+      border: none;
+      color: var(--white);
+      font-size: 1.6rem;
+      cursor: pointer;
+      margin-bottom: 16px;
+    }
+    .mobile-nav-menu .nav-link { font-size: 1.1rem; padding: 14px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  </style>
+</head>
+<body>
+
+<!-- ── GOVERNMENT RIBBON ─────────────────────────────────────── -->
+<div class="gov-ribbon">
+  <div class="container">
+    <span>🇮🇳 Government of Maharashtra — Smart City Initiative</span>
+    <span id="live-time"></span>
+  </div>
+</div>
+
+<!-- ── HEADER ─────────────────────────────────────────────────── -->
+<header class="site-header">
+  <div class="header-main">
+    <div class="container">
+      <a href="index.html" class="logo-block">
+        <div class="logo-icon">🏛️</div>
+        <div class="logo-text">
+          <div class="brand-name">LokVyapar</div>
+          <div class="brand-sub">Smart Commercial Monitoring · Nagpur</div>
+        </div>
+      </a>
+
+      <nav class="main-nav">
+        <a href="index.html" class="nav-link active">Home</a>
+        <a href="index.html#zones" class="nav-link">Activity Zones</a>
+        <a href="index.html#vendors" class="nav-link">Top Vendors</a>
+        <a href="index.html#peak" class="nav-link">Peak Hours</a>
+        <a href="traffic.html" class="nav-link">Traffic Intelligence</a>
+        <a href="activity.html" class="nav-link">Analytics</a>
+        <div class="nav-divider"></div>
+        <a href="government-login.html" class="btn-nav-gov">Gov Login</a>
+        <a href="vendor-login.html" class="btn-nav-vendor">Vendor Login</a>
+      </nav>
+
+      <button class="mobile-menu-btn" onclick="document.getElementById('mobile-nav').classList.add('open')">☰</button>
+    </div>
+  </div>
+</header>
+
+<!-- Mobile Nav -->
+<div class="mobile-nav-menu" id="mobile-nav">
+  <button class="mobile-nav-close" onclick="document.getElementById('mobile-nav').classList.remove('open')">✕</button>
+  <a href="index.html" class="nav-link">🏠 Home</a>
+  <a href="index.html#zones" class="nav-link">📍 Activity Zones</a>
+  <a href="index.html#vendors" class="nav-link">🏪 Top Vendors</a>
+  <a href="index.html#peak" class="nav-link">⏱️ Peak Hours</a>
+  <a href="traffic.html" class="nav-link">🚦 Traffic Intelligence</a>
+  <a href="activity.html" class="nav-link">📊 Analytics</a>
+  <a href="government-login.html" class="btn btn-primary mt-4">Government Login</a>
+  <a href="vendor-login.html" class="btn btn-outline mt-3">Vendor Login</a>
+</div>
+
+<!-- ── HERO ───────────────────────────────────────────────────── -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-badge">
+      <span class="dot"></span>
+      LIVE MONITORING — NAGPUR CITY
+    </div>
+    <h1>Smart Commercial Activity<br>Monitoring Platform</h1>
+    <p>Analyze commercial activity using authorized digital transaction signals. Empowering local authorities with real-time insights on vendor zones, peak hours, and urban movement patterns.</p>
+    <div class="hero-actions">
+      <a href="#map-section" class="btn btn-primary btn-lg">🗺️ Explore Activity Map</a>
+      <a href="#vendors" class="btn btn-outline btn-lg">🏪 View Top Vendors</a>
+    </div>
+  </div>
+</section>
+
+<!-- ── LIVE CITY OVERVIEW ─────────────────────────────────────── -->
+<div class="stat-strip">
+  <div class="container">
+    <div class="stat-card">
+      <div class="stat-card-icon blue">🏪</div>
+      <div class="stat-value" id="stat-vendors">50</div>
+      <div class="stat-label">Registered Vendors</div>
+      <div class="stat-change up">↑ +3 this week</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-icon orange">📍</div>
+      <div class="stat-value" id="stat-zones">10</div>
+      <div class="stat-label">Active Zones</div>
+      <div class="stat-change up">↑ Nagpur City</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-icon red">🔥</div>
+      <div class="stat-value" id="stat-high">3</div>
+      <div class="stat-label">High Activity Areas</div>
+      <div class="stat-change up">↑ Sitabuldi, Itwari, Dharampeth</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-icon green">💳</div>
+      <div class="stat-value" id="stat-txns">–</div>
+      <div class="stat-label">Today's Transactions</div>
+      <div class="stat-change up">↑ UPI Activity Signal</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card-icon yellow">⚡</div>
+      <div class="stat-value" style="font-size:1rem" id="stat-peak">Sitabuldi</div>
+      <div class="stat-label">Predicted Peak Zone</div>
+      <div class="stat-change up">↑ AI Confidence: 87%</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── INTERACTIVE MAP ────────────────────────────────────────── -->
+<section class="section-sm" id="map-section" style="background:var(--white);border-bottom:1px solid var(--gray-200)">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-title-group">
+        <div class="section-eyebrow">Live Map</div>
+        <h2>Commercial Activity Map — Nagpur</h2>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="map-ctrl-btn active" id="btn-heatmap" onclick="toggleHeatmap();this.classList.toggle('active')">🌡️ Heatmap</button>
+        <button class="map-ctrl-btn active" id="btn-vendors" onclick="toggleVendors();this.classList.toggle('active')">📍 Vendors</button>
+        <button class="map-ctrl-btn" onclick="mapInstance.setView([21.1458,79.0882],13)">🎯 Reset View</button>
+      </div>
+    </div>
+
+    <div class="map-wrap">
+      <div id="main-map"></div>
+      <div class="map-legend">
+        <h5>Activity Level</h5>
+        <div class="legend-item"><div class="legend-dot" style="background:#22c55e"></div><span>Low (0–40)</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#eab308"></div><span>Medium (40–60)</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#f97316"></div><span>High (60–75)</span></div>
+        <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div><span>Very High (75+)</span></div>
+      </div>
+    </div>
+
+    <!-- AI Prediction Panel -->
+    <div id="ai-main-panel" class="mt-4"></div>
+  </div>
+</section>
+
+<!-- ── FILTER + VENDORS ───────────────────────────────────────── -->
+<section class="section" id="vendors">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-title-group">
+        <div class="section-eyebrow">Vendor Directory</div>
+        <h2>Registered Vendors by Activity</h2>
+      </div>
+      <span id="vendor-count" class="badge badge-info">50 Vendors</span>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <div class="filter-group">
+        <label>Search</label>
+        <input type="text" class="filter-input" id="f-search" placeholder="Vendor name, zone…" oninput="applyVendorFilter()">
+      </div>
+      <div class="filter-sep"></div>
+      <div class="filter-group">
+        <label>Zone</label>
+        <select class="filter-select" id="f-zone" onchange="applyVendorFilter()">
+          <option value="">All Zones</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <label>Category</label>
+        <select class="filter-select" id="f-category" onchange="applyVendorFilter()">
+          <option value="">All Categories</option>
+        </select>
+      </div>
+      <div class="filter-sep"></div>
+      <div class="filter-group">
+        <label>Filter</label>
+        <div class="filter-chips">
+          <span class="chip active" data-activity="" onclick="setActivityChip(this,'')">All</span>
+          <span class="chip" data-activity="trending" onclick="setActivityChip(this,'trending')">🔥 Trending</span>
+          <span class="chip" data-activity="top" onclick="setActivityChip(this,'top')">⭐ Top Rated</span>
+          <span class="chip" data-activity="high" onclick="setActivityChip(this,'high')">🔴 High Activity</span>
+        </div>
+      </div>
+      <button class="btn btn-blue btn-sm" onclick="clearFilters()">Clear</button>
+    </div>
+
+    <div class="vendor-grid" id="vendor-grid"></div>
+  </div>
+</section>
+
+<!-- ── PEAK HOUR ANALYSIS ─────────────────────────────────────── -->
+<section class="section" id="peak" style="background:var(--gray-100)">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-title-group">
+        <div class="section-eyebrow">Peak Hour Analysis</div>
+        <h2>Commercial Activity Zones — Right Now</h2>
+      </div>
+      <a href="activity.html" class="btn btn-blue btn-sm">Full Analytics →</a>
+    </div>
+    <div class="zone-cards-grid" id="zone-cards"></div>
+  </div>
+</section>
+
+<!-- ── TRENDING VENDORS (dark bg) ─────────────────────────────── -->
+<section class="trending-section" id="trending">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-title-group">
+        <div class="section-eyebrow" style="color:var(--orange-400)">Trending Now</div>
+        <h2>Top Performing Vendors</h2>
+      </div>
+      <a href="#vendors" class="btn btn-primary btn-sm">See All</a>
+    </div>
+    <div class="vendor-grid" id="trending-grid"></div>
+  </div>
+</section>
+
+<!-- ── ZONE AI ANALYSIS ───────────────────────────────────────── -->
+<section class="section" id="zones">
+  <div class="container">
+    <div class="section-header">
+      <div class="section-title-group">
+        <div class="section-eyebrow">Zone Intelligence</div>
+        <h2>Commercial Zone Summary</h2>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table" id="zones-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Zone Name</th>
+            <th>Activity Score</th>
+            <th>Vendors</th>
+            <th>Peak Hour</th>
+            <th>Trend</th>
+            <th>AI Prediction</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="zones-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ─────────────────────────────────────────────────── -->
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+          <div class="logo-icon" style="width:36px;height:36px;font-size:1rem">🏛️</div>
+          <span class="brand-name">LokVyapar</span>
+        </div>
+        <p>Smart Commercial Activity Monitoring Platform for Nagpur, Maharashtra. Powered by authorized UPI transaction signals.</p>
+        <div style="margin-top:14px;font-size:0.72rem;color:rgba(255,255,255,0.3)">
+          Government of Maharashtra · Smart City Mission<br>
+          National Urban Digital Mission
+        </div>
+      </div>
+      <div class="footer-col">
+        <h5>Platform</h5>
+        <ul>
+          <li><a href="activity.html">Activity Analytics</a></li>
+          <li><a href="traffic.html">Traffic Intelligence</a></li>
+          <li><a href="index.html#zones">Zone Map</a></li>
+          <li><a href="index.html#vendors">Vendor Directory</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Portal</h5>
+        <ul>
+          <li><a href="government-login.html">Government Login</a></li>
+          <li><a href="vendor-login.html">Vendor Login</a></li>
+          <li><a href="#">Register as Vendor</a></li>
+          <li><a href="#">File a Complaint</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>About</h5>
+        <ul>
+          <li><a href="#">About LokVyapar</a></li>
+          <li><a href="#">Data Privacy Policy</a></li>
+          <li><a href="#">RTI</a></li>
+          <li><a href="#">Contact</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>© 2025 LokVyapar · Government of Maharashtra. All rights reserved.</span>
+      <span>Built for Smart City Hackathon 2025 · Demo Mode</span>
+    </div>
+  </div>
+</footer>
+
+<button class="scroll-top" id="scroll-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<!-- Scripts -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/map.js"></script>
+<script src="js/vendors.js"></script>
+<script src="js/charts.js"></script>
+
+<script>
+// ─── Live Clock ──────────────────────────────────────────────
+function updateClock() {
+  const el = document.getElementById('live-time');
+  if (el) el.textContent = new Date().toLocaleString('en-IN', {
+    weekday:'short', day:'numeric', month:'short', year:'numeric',
+    hour:'2-digit', minute:'2-digit', hour12: true
+  });
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ─── Stats ───────────────────────────────────────────────────
+const stats = LokData.stats();
+document.getElementById('stat-vendors').textContent = stats.total_vendors;
+document.getElementById('stat-zones').textContent   = stats.active_zones;
+document.getElementById('stat-high').textContent    = stats.high_activity;
+document.getElementById('stat-txns').textContent    = stats.today_txns.toLocaleString();
+
+// ─── Map ──────────────────────────────────────────────────────
+initMap('main-map');
+addHeatmap(LokData.vendors);
+addVendorMarkers(LokData.vendors);
+addZoneMarkers(LokData.zones);
+AI.renderPredictionsPanel('ai-main-panel', 'z01');
+
+// ─── Vendors ─────────────────────────────────────────────────
+populateZoneFilter('f-zone');
+populateCategoryFilter('f-category');
+initVendors('vendor-grid');
+
+// ─── Trending ────────────────────────────────────────────────
+renderTopVendors('trending-grid', 6);
+
+// ─── Zone Cards ──────────────────────────────────────────────
+function renderZoneCards() {
+  const container = document.getElementById('zone-cards');
+  if (!container) return;
+  const sorted = [...LokData.zones].sort((a,b)=>b.activity_score-a.activity_score);
+  container.innerHTML = sorted.map(z => {
+    const lvl = z.activity_score >= 70 ? 'high' : z.activity_score >= 45 ? 'medium' : 'low';
+    const lvlLabel = z.activity_score >= 70 ? 'High' : z.activity_score >= 45 ? 'Medium' : 'Low';
+    const pred = AI.predictPeakHours(z.id);
+    return `<div class="zone-card">
+      <div class="zone-card-header ${lvl}">
+        <span class="zone-name">📍 ${z.name}</span>
+        <span class="zone-activity-badge ${lvl}">${lvlLabel}</span>
+      </div>
+      <div class="zone-card-body">
+        <div class="zone-stat"><span class="zs-label">Activity Score</span><span class="zs-value">${z.activity_score}/100</span></div>
+        <div class="zone-stat"><span class="zs-label">Total Vendors</span><span class="zs-value">${z.vendors}</span></div>
+        <div class="zone-stat"><span class="zs-label">Current Peak</span><span class="zs-value">${z.peak_hour}</span></div>
+        <div class="zone-stat"><span class="zs-label">Trend</span><span class="zs-value" style="text-transform:capitalize">${z.trend}</span></div>
+        <div class="zone-prediction">
+          <div class="pred-label">🤖 AI Predicted Next Peak</div>
+          <div class="pred-value">${pred.peak} <span class="badge badge-info">${pred.confidence}%</span></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+renderZoneCards();
+
+// ─── Zone Table ───────────────────────────────────────────────
+function renderZoneTable() {
+  const tbody = document.getElementById('zones-tbody');
+  if (!tbody) return;
+  tbody.innerHTML = LokData.zones.map((z, i) => {
+    const pred = AI.predictPeakHours(z.id);
+    const lvl  = z.activity_score >= 70 ? 'High' : z.activity_score >= 45 ? 'Medium' : 'Low';
+    const lvlCls = z.activity_score >= 70 ? 'error' : z.activity_score >= 45 ? 'warn' : 'success';
+    const trendIcon = z.trend==='rising'?'↑':z.trend==='declining'?'↓':'→';
+    const trendCls  = z.trend==='rising'?'success':z.trend==='declining'?'error':'info';
+    return `<tr>
+      <td>${i+1}</td>
+      <td><strong>${z.name}</strong><br><span class="text-xs text-muted">${z.description}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;min-width:120px">
+          <div style="flex:1;height:6px;background:var(--gray-100);border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:${z.activity_score}%;background:${z.activity_score>=70?'#ef4444':z.activity_score>=45?'#f97316':'#22c55e'};border-radius:3px"></div>
+          </div>
+          <strong>${z.activity_score}</strong>
+        </div>
+      </td>
+      <td>${z.vendors}</td>
+      <td>${z.peak_hour}</td>
+      <td><span class="badge badge-${trendCls}">${trendIcon} ${z.trend}</span></td>
+      <td><span class="text-xs">${pred.peak}</span> <span class="badge badge-info">${pred.confidence}%</span></td>
+      <td><span class="badge badge-${lvlCls}">${lvl}</span></td>
+    </tr>`;
+  }).join('');
+}
+renderZoneTable();
+
+// ─── Filter Logic ─────────────────────────────────────────────
+function applyVendorFilter() {
+  _filters.search   = document.getElementById('f-search')?.value || '';
+  _filters.zone     = document.getElementById('f-zone')?.value || '';
+  _filters.category = document.getElementById('f-category')?.value || '';
+  const result = applyFilters('vendor-grid');
+  document.getElementById('vendor-count').textContent = `${result.length} Vendors`;
+}
+
+function setActivityChip(el, val) {
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  setFilter('activity', val, 'vendor-grid');
+}
+
+function clearFilters() {
+  document.getElementById('f-search').value = '';
+  document.getElementById('f-zone').value = '';
+  document.getElementById('f-category').value = '';
+  document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+  document.querySelector('.chip[data-activity=""]').classList.add('active');
+  _filters = { zone:'', category:'', activity:'', date:'today', search:'' };
+  initVendors('vendor-grid');
+  document.getElementById('vendor-count').textContent = '50 Vendors';
+}
+
+// ─── Scroll to top ────────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  document.getElementById('scroll-top').classList.toggle('visible', window.scrollY > 400);
+});
+
+// ─── Smooth scroll for anchor links ──────────────────────────
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) { e.preventDefault(); target.scrollIntoView({ behavior: 'smooth' }); }
+  });
+});
+</script>
+</body>
+</html>

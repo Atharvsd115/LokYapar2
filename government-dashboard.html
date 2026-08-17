@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Government Dashboard — LokVyapar</title>
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/dashboard.css">
+</head>
+<body>
+
+<div class="gov-ribbon">
+  <div class="container">
+    <span>🇮🇳 Government of Maharashtra — Smart City Initiative · Admin Portal</span>
+    <span id="live-time"></span>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="header-main">
+    <div class="container">
+      <a href="index.html" class="logo-block">
+        <div class="logo-icon">🏛️</div>
+        <div class="logo-text">
+          <div class="brand-name">LokVyapar</div>
+          <div class="brand-sub">Government Admin Portal</div>
+        </div>
+      </a>
+      <nav class="main-nav">
+        <a href="index.html" class="nav-link">← Public Site</a>
+        <div class="nav-divider"></div>
+        <span style="color:var(--blue-100);font-size:0.82rem" id="header-user-name"></span>
+        <button class="btn-nav-gov" onclick="Auth.logout()">Logout</button>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<div class="dash-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="dash-sidebar">
+    <div class="sidebar-user">
+      <div class="sidebar-user-avatar">🏛️</div>
+      <div class="sidebar-user-name" id="gov-user-name">Government Admin</div>
+      <div class="sidebar-user-role">Government Admin</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-section-label">Overview</div>
+      <a href="#" class="sidebar-link active" data-tab="overview">
+        <span class="s-icon">📊</span> Dashboard
+      </a>
+      <div class="sidebar-section-label">Management</div>
+      <a href="#" class="sidebar-link" data-tab="applications">
+        <span class="s-icon">📋</span> Vendor Applications
+        <span class="s-badge" id="app-count">8</span>
+      </a>
+      <a href="#" class="sidebar-link" data-tab="complaints">
+        <span class="s-icon">⚠️</span> Complaints
+        <span class="s-badge" id="cmp-count">–</span>
+      </a>
+      <div class="sidebar-section-label">Analytics</div>
+      <a href="#" class="sidebar-link" data-tab="analytics">
+        <span class="s-icon">📍</span> Zone Analytics
+      </a>
+      <a href="#" class="sidebar-link" data-tab="heatmap">
+        <span class="s-icon">🟥</span> Activity Heatmap
+      </a>
+      <a href="#" class="sidebar-link" data-tab="reports">
+        <span class="s-icon">📄</span> Monthly Reports
+      </a>
+      <div class="sidebar-section-label">Links</div>
+      <a href="activity.html" class="sidebar-link"><span class="s-icon">📈</span> Full Analytics</a>
+      <a href="traffic.html" class="sidebar-link"><span class="s-icon">🚦</span> Traffic Intelligence</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-danger btn-sm btn-block" onclick="Auth.logout()">🚪 Logout</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="dash-main">
+
+    <!-- ── OVERVIEW TAB ─────────────────────────────────────── -->
+    <div class="dash-tab" id="tab-overview">
+      <div class="dash-topbar">
+        <div>
+          <h1>Government Dashboard</h1>
+          <div class="dash-topbar-sub">Overview of commercial activity, vendors, and complaints in Nagpur</div>
+        </div>
+        <div class="dash-topbar-actions">
+          <span id="dash-time" class="badge badge-info"></span>
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="kpi-strip">
+        <div class="kpi-card blue">
+          <div class="kpi-icon">🏪</div>
+          <div class="kpi-value" id="kpi-total-vendors">–</div>
+          <div class="kpi-label">Total Registered Vendors</div>
+          <div class="kpi-trend up">↑ +3 this week</div>
+        </div>
+        <div class="kpi-card orange">
+          <div class="kpi-icon">📍</div>
+          <div class="kpi-value" id="kpi-active-zones">–</div>
+          <div class="kpi-label">Active Commercial Zones</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kpi-icon">⚠️</div>
+          <div class="kpi-value" id="kpi-complaints">–</div>
+          <div class="kpi-label">Open Complaints</div>
+          <div class="kpi-trend down">↑ Requires attention</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kpi-icon">💳</div>
+          <div class="kpi-value" id="kpi-txns">–</div>
+          <div class="kpi-label">Today's Transactions</div>
+          <div class="kpi-trend up">↑ UPI Signal Data</div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="panel-grid">
+        <div class="panel">
+          <div class="panel-header"><h3><span class="ph-icon">📍</span> Zone Activity Scores</h3></div>
+          <div class="panel-body"><div style="height:260px;position:relative"><canvas id="gov-zone-chart"></canvas></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h3><span class="ph-icon">🍩</span> Activity Distribution</h3></div>
+          <div class="panel-body"><div style="height:260px;position:relative"><canvas id="gov-activity-donut"></canvas></div></div>
+        </div>
+      </div>
+
+      <div class="panel-grid">
+        <div class="panel">
+          <div class="panel-header"><h3><span class="ph-icon">📆</span> Monthly Activity Trend</h3></div>
+          <div class="panel-body"><div style="height:220px;position:relative"><canvas id="gov-monthly-chart"></canvas></div></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header"><h3><span class="ph-icon">🏷️</span> Category Distribution</h3></div>
+          <div class="panel-body"><div style="height:220px;position:relative"><canvas id="gov-category-pie"></canvas></div></div>
+        </div>
+      </div>
+
+      <!-- Recent Complaints quick view -->
+      <div class="panel">
+        <div class="panel-header">
+          <h3><span class="ph-icon">⚠️</span> Recent Complaints</h3>
+          <button class="btn btn-sm btn-blue" onclick="switchDashTab('complaints')">View All</button>
+        </div>
+        <div id="complaints-list-preview"></div>
+      </div>
+    </div>
+
+    <!-- ── APPLICATIONS TAB ──────────────────────────────────── -->
+    <div class="dash-tab" id="tab-applications" style="display:none">
+      <div class="dash-topbar">
+        <div><h1>Vendor Applications</h1><div class="dash-topbar-sub">Review and approve/reject vendor registration requests</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3><span class="ph-icon">📋</span> Pending Applications</h3></div>
+        <div id="vendor-applications"></div>
+      </div>
+    </div>
+
+    <!-- ── COMPLAINTS TAB ────────────────────────────────────── -->
+    <div class="dash-tab" id="tab-complaints" style="display:none">
+      <div class="dash-topbar">
+        <div><h1>Complaints Management</h1><div class="dash-topbar-sub">All complaints received from citizens</div></div>
+        <div class="dash-topbar-actions">
+          <select class="filter-select" onchange="GovDash.loadComplaints(this.value)">
+            <option value="all">All</option>
+            <option value="open">Open</option>
+            <option value="pending">Pending</option>
+            <option value="resolved">Resolved</option>
+          </select>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3><span class="ph-icon">⚠️</span> All Complaints</h3></div>
+        <div id="complaints-list"></div>
+      </div>
+    </div>
+
+    <!-- ── ZONE ANALYTICS TAB ────────────────────────────────── -->
+    <div class="dash-tab" id="tab-analytics" style="display:none">
+      <div class="dash-topbar">
+        <div><h1>Zone Analytics</h1><div class="dash-topbar-sub">Commercial zone performance with AI predictions</div></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3><span class="ph-icon">📍</span> Zone Intelligence Report</h3></div>
+        <div class="panel-body" style="padding:0;overflow-x:auto">
+          <div id="zone-analytics-table"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── HEATMAP TAB ────────────────────────────────────────── -->
+    <div class="dash-tab" id="tab-heatmap" style="display:none">
+      <div class="dash-topbar">
+        <div><h1>Activity Heatmap</h1><div class="dash-topbar-sub">Hour × Day transaction density across zones</div></div>
+        <select class="filter-select" id="heatmap-zone-sel" onchange="renderHeatmapTable('gov-heatmap-table', this.value)"></select>
+      </div>
+      <div class="panel">
+        <div class="panel-header"><h3><span class="ph-icon">🟥</span> Transaction Heatmap</h3></div>
+        <div class="panel-body" style="overflow-x:auto">
+          <div id="gov-heatmap-table"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REPORTS TAB ────────────────────────────────────────── -->
+    <div class="dash-tab" id="tab-reports" style="display:none">
+      <div class="dash-topbar">
+        <div><h1>Monthly Reports</h1><div class="dash-topbar-sub">Auto-generated activity summary reports</div></div>
+      </div>
+      <div id="reports-list"></div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/government.js"></script>
+
+<script>
+function updateClock() {
+  ['live-time','dash-time'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = new Date().toLocaleString('en-IN', { weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true });
+  });
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// Sidebar navigation
+document.querySelectorAll('.sidebar-link[data-tab]').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    switchDashTab(link.dataset.tab);
+    document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active'));
+    link.classList.add('active');
+  });
+});
+
+function switchDashTab(tab) {
+  document.querySelectorAll('.dash-tab').forEach(t => t.style.display = 'none');
+  const el = document.getElementById(`tab-${tab}`);
+  if (el) el.style.display = 'block';
+  document.querySelectorAll('.sidebar-link[data-tab]').forEach(l => {
+    l.classList.toggle('active', l.dataset.tab === tab);
+  });
+}
+
+// Populate heatmap zone selector
+const hmSel = document.getElementById('heatmap-zone-sel');
+LokData.zones.forEach(z => {
+  const opt = document.createElement('option');
+  opt.value = z.id; opt.textContent = z.name;
+  hmSel.appendChild(opt);
+});
+
+// Complaint badge
+const openCmps = LokData.complaints.filter(c=>c.status==='open'||c.status==='pending').length;
+document.getElementById('cmp-count').textContent = openCmps;
+document.getElementById('header-user-name').textContent = '';
+
+// Quick preview (recent 5 complaints)
+const preview = LokData.complaints
+  .filter(c=>c.status!=='resolved')
+  .slice(0,5);
+document.getElementById('complaints-list-preview').innerHTML = preview.map(c => `
+  <div class="list-item">
+    <div class="list-item-icon" style="background:var(--red-100);color:var(--red-600)">⚠️</div>
+    <div class="list-item-content">
+      <div class="list-item-title">${c.type} — ${c.vendor_name}</div>
+      <div class="list-item-sub">${c.description.slice(0,80)}…</div>
+      <div class="list-item-meta">
+        <span class="status-chip ${c.status}">${c.status}</span>
+        <span class="badge badge-info">${c.zone_name}</span>
+        <span class="text-xs text-muted">${c.created_at}</span>
+      </div>
+    </div>
+    <div class="list-item-actions">
+      ${c.status!=='resolved'?`<button class="btn btn-sm btn-success" onclick="GovDash.resolveComplaint('${c.id}')">Resolve</button>`:''}
+    </div>
+  </div>`).join('');
+
+// Reports
+document.getElementById('reports-list').innerHTML = LokData.zones.map(z => `
+  <div class="panel" style="margin-bottom:16px">
+    <div class="panel-header">
+      <h3><span class="ph-icon">📄</span> ${z.name} — Monthly Activity Report</h3>
+      <button class="btn btn-sm btn-blue" onclick="alert('PDF export coming in v2.0')">⬇ Export PDF</button>
+    </div>
+    <div class="panel-body">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+        <div style="text-align:center;background:var(--gray-50);border-radius:var(--radius-sm);padding:14px">
+          <div style="font-size:1.5rem;font-weight:700;color:var(--blue-800)">${z.activity_score}</div>
+          <div class="text-xs text-muted">Activity Score</div>
+        </div>
+        <div style="text-align:center;background:var(--gray-50);border-radius:var(--radius-sm);padding:14px">
+          <div style="font-size:1.5rem;font-weight:700;color:var(--green-700)">${z.vendors}</div>
+          <div class="text-xs text-muted">Vendors</div>
+        </div>
+        <div style="text-align:center;background:var(--gray-50);border-radius:var(--radius-sm);padding:14px">
+          <div style="font-size:1.5rem;font-weight:700;color:var(--orange-500)">${z.peak_hour}</div>
+          <div class="text-xs text-muted">Peak Hour</div>
+        </div>
+        <div style="text-align:center;background:var(--gray-50);border-radius:var(--radius-sm);padding:14px">
+          <div style="font-size:1.5rem;font-weight:700;color:${z.trend==='rising'?'var(--green-700)':z.trend==='declining'?'var(--red-500)':'var(--gray-600)'}">${z.trend}</div>
+          <div class="text-xs text-muted">Trend</div>
+        </div>
+      </div>
+    </div>
+  </div>`).join('');
+
+GovDash.init();
+</script>
+</body>
+</html>

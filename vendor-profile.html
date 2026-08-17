@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vendor Profile — LokVyapar</title>
+  <meta name="description" content="Public vendor profile page — view activity, reviews, location, and file a complaint.">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/map.css">
+  <style>
+    .vp-hero { background: linear-gradient(135deg, var(--blue-900), var(--blue-700)); padding: 36px 0; }
+    .vp-layout { display: grid; grid-template-columns: 320px 1fr; gap: 24px; }
+    .vp-sidebar { display: flex; flex-direction: column; gap: 16px; }
+    #vp-mini-map { height: 220px; border-radius: var(--radius); }
+    @media(max-width:900px){ .vp-layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+<div class="gov-ribbon">
+  <div class="container">
+    <span>🇮🇳 Government of Maharashtra — Smart City Initiative</span>
+    <span id="live-time"></span>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="header-main">
+    <div class="container">
+      <a href="index.html" class="logo-block">
+        <div class="logo-icon">🏛️</div>
+        <div class="logo-text">
+          <div class="brand-name">LokVyapar</div>
+          <div class="brand-sub">Smart Commercial Monitoring · Nagpur</div>
+        </div>
+      </a>
+      <nav class="main-nav">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="index.html#vendors" class="nav-link">All Vendors</a>
+        <a href="traffic.html" class="nav-link">Traffic</a>
+        <a href="activity.html" class="nav-link">Analytics</a>
+        <div class="nav-divider"></div>
+        <a href="government-login.html" class="btn-nav-gov">Gov Login</a>
+        <a href="vendor-login.html" class="btn-nav-vendor">Vendor Login</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<!-- Loading / Hero -->
+<div class="vp-hero" id="vp-hero">
+  <div class="container">
+    <a href="index.html#vendors" style="color:var(--blue-100);font-size:0.82rem;display:inline-flex;align-items:center;gap:6px;margin-bottom:16px">← Back to Vendors</a>
+    <div style="display:flex;align-items:center;gap:20px;flex-wrap:wrap">
+      <div id="vp-icon" style="width:72px;height:72px;background:var(--orange-500);border-radius:var(--radius);display:flex;align-items:center;justify-content:center;font-size:2rem;flex-shrink:0">🏪</div>
+      <div>
+        <h1 id="vp-name" style="color:var(--white);font-size:1.8rem">Loading…</h1>
+        <div style="display:flex;gap:12px;margin-top:6px;flex-wrap:wrap">
+          <span id="vp-category" class="badge badge-orange"></span>
+          <span id="vp-zone"     class="badge badge-info"></span>
+          <span id="vp-status-badge" class="status-dot open"></span>
+        </div>
+      </div>
+      <div style="margin-left:auto;text-align:right">
+        <div id="vp-activity-score" style="font-size:2.5rem;font-weight:700;color:var(--orange-400)">–</div>
+        <div style="color:var(--blue-100);font-size:0.78rem">Activity Index</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section class="section-sm">
+  <div class="container">
+    <div class="vp-layout">
+
+      <!-- Sidebar -->
+      <div class="vp-sidebar">
+        <!-- Info Card -->
+        <div class="card">
+          <div class="card-header">
+            <h3>📋 Shop Information</h3>
+          </div>
+          <div class="card-body" style="padding:0">
+            <div id="vp-info-list"></div>
+          </div>
+        </div>
+
+        <!-- Mini Map -->
+        <div class="card">
+          <div class="card-header"><h3>📍 Location</h3></div>
+          <div class="card-body" style="padding:12px">
+            <div id="vp-mini-map"></div>
+          </div>
+        </div>
+
+        <!-- Quick Stats -->
+        <div class="card">
+          <div class="card-header"><h3>📊 Performance</h3></div>
+          <div class="card-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div style="text-align:center;background:var(--gray-50);border-radius:var(--radius-sm);padding:12px">
+                <div id="vp-rating-big" style="font-size:1.8rem;font-weight:700;color:var(--yellow-500)">–</div>
+                <div class="text-xs text-muted">Rating</div>
+              </div>
+              <div style="text-align:center;background:var(--gray-50);border-radius:var(--radius-sm);padding:12px">
+                <div id="vp-txns-big" style="font-size:1.8rem;font-weight:700;color:var(--blue-800)">–</div>
+                <div class="text-xs text-muted">Today's Txns</div>
+              </div>
+              <div style="text-align:center;background:var(--gray-50);border-radius:var(--radius-sm);padding:12px">
+                <div id="vp-reviews-big" style="font-size:1.8rem;font-weight:700;color:var(--green-700)">–</div>
+                <div class="text-xs text-muted">Reviews</div>
+              </div>
+              <div style="text-align:center;background:var(--gray-50);border-radius:var(--radius-sm);padding:12px">
+                <div id="vp-complaints-big" style="font-size:1.8rem;font-weight:700;color:var(--red-500)">–</div>
+                <div class="text-xs text-muted">Complaints</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Content -->
+      <div>
+        <!-- Tab Bar -->
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="switchTab('tab-activity',this)">📊 Activity</button>
+          <button class="tab-btn" onclick="switchTab('tab-reviews',this)">⭐ Reviews</button>
+          <button class="tab-btn" onclick="switchTab('tab-review-form',this)">✍️ Write Review</button>
+          <button class="tab-btn" onclick="switchTab('tab-complaint',this)">⚠️ File Complaint</button>
+        </div>
+
+        <!-- Activity Tab -->
+        <div id="tab-activity">
+          <div class="chart-card" style="border:1px solid var(--gray-200);border-radius:var(--radius);overflow:hidden;margin-bottom:16px">
+            <div style="background:var(--blue-800);padding:12px 18px;color:var(--white)">
+              <h3 style="font-size:0.95rem;font-weight:700">📈 Weekly Activity Trend</h3>
+            </div>
+            <div style="padding:20px">
+              <div style="position:relative;height:200px"><canvas id="vp-weekly-chart"></canvas></div>
+            </div>
+          </div>
+          <div id="vp-ai-zone-panel"></div>
+        </div>
+
+        <!-- Reviews Tab -->
+        <div id="tab-reviews" style="display:none">
+          <div class="card">
+            <div class="card-header">
+              <h3>⭐ Customer Reviews</h3>
+              <span id="vp-avg-rating" class="badge badge-warn"></span>
+            </div>
+            <div class="card-body" style="padding:0 20px">
+              <div id="vp-reviews-list"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Write Review Tab -->
+        <div id="tab-review-form" style="display:none">
+          <div class="card">
+            <div class="card-header"><h3>✍️ Submit a Review</h3></div>
+            <div class="card-body">
+              <div class="alert alert-info">
+                <span>ℹ️</span>
+                <div>Mobile OTP verification is required to submit a review. No account needed.</div>
+              </div>
+              <div id="review-otp-section"></div>
+              <div id="review-form-section" style="display:none">
+                <div class="form-group">
+                  <label class="form-label">Rating *</label>
+                  <div class="star-rating" id="star-rating">
+                    <span class="star" data-v="1" onclick="setStar(1)">★</span>
+                    <span class="star" data-v="2" onclick="setStar(2)">★</span>
+                    <span class="star" data-v="3" onclick="setStar(3)">★</span>
+                    <span class="star" data-v="4" onclick="setStar(4)">★</span>
+                    <span class="star" data-v="5" onclick="setStar(5)">★</span>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Comment *</label>
+                  <textarea class="form-control" id="rv-comment" rows="3" placeholder="Share your experience…"></textarea>
+                </div>
+                <div class="grid-2" style="gap:16px">
+                  <div class="form-group">
+                    <label class="form-label">Cleanliness</label>
+                    <select class="form-control" id="rv-clean">
+                      <option value="5">5 — Excellent</option><option value="4">4 — Good</option>
+                      <option value="3">3 — Average</option><option value="2">2 — Poor</option><option value="1">1 — Very Poor</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Service Quality</label>
+                    <select class="form-control" id="rv-service">
+                      <option value="5">5 — Excellent</option><option value="4">4 — Good</option>
+                      <option value="3">3 — Average</option><option value="2">2 — Poor</option><option value="1">1 — Very Poor</option>
+                    </select>
+                  </div>
+                </div>
+                <button class="btn btn-primary btn-block" onclick="submitReview()">Submit Review</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Complaint Tab -->
+        <div id="tab-complaint" style="display:none">
+          <div class="card">
+            <div class="card-header"><h3>⚠️ File a Complaint</h3></div>
+            <div class="card-body">
+              <div class="alert alert-warning">
+                <span>⚠️</span>
+                <div>Complaints are forwarded directly to the Municipal Government dashboard. OTP verification is required.</div>
+              </div>
+              <div id="complaint-otp-section"></div>
+              <div id="complaint-form-section" style="display:none">
+                <div class="form-group">
+                  <label class="form-label">Complaint Type *</label>
+                  <select class="form-control" id="cp-type">
+                    <option>Hygiene Issue</option><option>Price Gouging</option><option>Fake Product</option>
+                    <option>Rude Behaviour</option><option>Illegal Activity</option><option>Wrong Measurement</option>
+                    <option>No Receipt</option><option>Encroachment</option><option>Noise Disturbance</option><option>Other</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Description *</label>
+                  <textarea class="form-control" id="cp-desc" rows="4" placeholder="Describe the issue clearly…"></textarea>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Attach Photo (Optional)</label>
+                  <input type="file" class="form-control" id="cp-photo" accept="image/*">
+                </div>
+                <button class="btn btn-danger btn-block" onclick="submitComplaint()">Submit Complaint to Government</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-bottom" style="border-top:none;padding:20px 0">
+      <span>© 2025 LokVyapar · Government of Maharashtra</span>
+      <a href="index.html#vendors" style="color:var(--orange-400)">← All Vendors</a>
+    </div>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="js/config.js"></script>
+<script src="js/data.js"></script>
+<script src="js/ai.js"></script>
+<script src="js/map.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/otp.js"></script>
+
+<script>
+function updateClock() {
+  const el = document.getElementById('live-time');
+  if (el) el.textContent = new Date().toLocaleString('en-IN', { weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',hour12:true });
+}
+updateClock(); setInterval(updateClock, 1000);
+
+// Load vendor from query string
+const params = new URLSearchParams(window.location.search);
+const vendorId = params.get('id') || 'v01';
+const vendor = LokData.getVendor(vendorId) || LokData.vendors[0];
+
+// Populate hero
+document.getElementById('vp-icon').textContent = vendor.icon;
+document.getElementById('vp-name').textContent = vendor.name;
+document.getElementById('vp-category').textContent = vendor.category;
+document.getElementById('vp-zone').textContent = '📍 ' + vendor.zone_name;
+document.getElementById('vp-activity-score').textContent = vendor.activity_score;
+document.getElementById('vp-status-badge').textContent = vendor.status.charAt(0).toUpperCase()+vendor.status.slice(1);
+document.getElementById('vp-status-badge').className = `status-dot ${vendor.status}`;
+
+// Info list
+const infoItems = [
+  ['🏷️ Category', vendor.category],
+  ['📍 Zone', vendor.zone_name],
+  ['⏰ Operating Hours', vendor.operating_hours],
+  ['📅 Registered Since', vendor.registered],
+  ['⏱️ Peak Hour', vendor.peak_hour],
+  ['⭐ Rating', vendor.rating + ' / 5'],
+];
+document.getElementById('vp-info-list').innerHTML = infoItems.map(([l,v])=>
+  `<div style="padding:10px 16px;border-bottom:1px solid var(--gray-100);display:flex;justify-content:space-between;gap:12px">
+    <span style="font-size:0.82rem;color:var(--gray-500)">${l}</span>
+    <span style="font-size:0.85rem;font-weight:600;color:var(--gray-900)">${v}</span>
+  </div>`).join('');
+
+// Performance
+document.getElementById('vp-rating-big').textContent = vendor.rating;
+document.getElementById('vp-txns-big').textContent = vendor.txns_today;
+document.getElementById('vp-reviews-big').textContent = vendor.reviews_count;
+document.getElementById('vp-complaints-big').textContent = vendor.complaints;
+
+// Mini Map
+const miniMap = L.map('vp-mini-map', { zoomControl: false, dragging: false, scrollWheelZoom: false })
+  .setView([vendor.lat, vendor.lng], 16);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(miniMap);
+L.marker([vendor.lat, vendor.lng]).addTo(miniMap).bindPopup(vendor.name).openPopup();
+
+// Charts
+renderWeeklyTrend('vp-weekly-chart', vendor.id);
+AI.renderPredictionsPanel('vp-ai-zone-panel', vendor.zone_id);
+
+// Reviews
+function loadReviews() {
+  const reviews = LokData.getVendorReviews(vendor.id);
+  const avgR = reviews.length ? (reviews.reduce((s,r)=>s+r.rating,0)/reviews.length).toFixed(1) : '–';
+  document.getElementById('vp-avg-rating').textContent = `★ ${avgR} avg`;
+  document.getElementById('vp-reviews-list').innerHTML = reviews.length ?
+    reviews.slice(0,10).map(r => {
+      const stars = '★'.repeat(r.rating)+'☆'.repeat(5-r.rating);
+      return `<div class="review-item">
+        <div class="review-header">
+          <div><span class="reviewer-name">${r.reviewer}</span>
+            <span class="stars" style="margin-left:8px">${stars}</span></div>
+          <span class="review-date">${r.created_at}</span>
+        </div>
+        <div class="review-text">${r.comment}</div>
+        <div class="review-meta">
+          <span class="review-meta-item">🧹 Cleanliness: ${r.cleanliness}/5</span>
+          <span class="review-meta-item">⚡ Service: ${r.service_quality}/5</span>
+        </div>
+      </div>`;
+    }).join('') : '<div style="padding:24px;text-align:center;color:var(--gray-400)">No reviews yet. Be the first!</div>';
+}
+loadReviews();
+
+// Tabs
+function switchTab(tabId, btn) {
+  document.querySelectorAll('[id^="tab-"]').forEach(t=>t.style.display='none');
+  document.getElementById(tabId).style.display='block';
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+// OTP — Review
+document.getElementById('review-otp-section').innerHTML = OTPManager.buildOTPForm('review', vendor.id);
+OTPManager.onVerified(() => {
+  document.getElementById('review-otp-section').style.display = 'none';
+  document.getElementById('review-form-section').style.display = 'block';
+});
+
+// OTP — Complaint (re-create independent instance by re-setting IDs)
+document.getElementById('complaint-otp-section').innerHTML = `
+  <div class="form-group">
+    <div class="alert alert-info"><span>🟡</span><div><strong>Demo OTP Mode</strong><br><span style="font-size:0.78rem">OTP will appear on screen. No real SMS.</span></div></div>
+    <label class="form-label">Mobile Number *</label>
+    <div style="display:flex;gap:8px">
+      <input type="tel" class="form-control" id="cp-mobile" maxlength="10" placeholder="10-digit mobile" style="flex:1">
+      <button class="btn btn-blue" onclick="sendCpOTP()">Send OTP</button>
+    </div>
+    <div id="cp-otp-msg" style="margin-top:6px"></div>
+  </div>
+  <div id="cp-otp-step2" style="display:none" class="form-group">
+    <label class="form-label">Enter OTP *</label>
+    <div style="display:flex;gap:8px">
+      <input type="text" class="form-control" id="cp-otp-code" maxlength="6" placeholder="6-digit OTP" style="flex:1;letter-spacing:6px;font-weight:700">
+      <button class="btn btn-success" onclick="verifyCpOTP()">Verify</button>
+    </div>
+  </div>`;
+
+let cpMobile = '';
+function sendCpOTP() {
+  const mob = document.getElementById('cp-mobile').value.trim();
+  const res = OTPManager.sendOTP(mob);
+  document.getElementById('cp-otp-msg').innerHTML = `<div class="alert alert-${res.success?'success':'danger'}" style="padding:8px 12px;margin:0">${res.message}</div>`;
+  if (res.success) { cpMobile = mob; document.getElementById('cp-otp-step2').style.display='block'; }
+}
+function verifyCpOTP() {
+  const code = document.getElementById('cp-otp-code').value.trim();
+  const res  = OTPManager.verifyOTP(cpMobile, code);
+  if (res.success) {
+    document.getElementById('complaint-otp-section').style.display='none';
+    document.getElementById('complaint-form-section').style.display='block';
+  }
+}
+
+// Star rating
+let selectedRating = 0;
+function setStar(n) {
+  selectedRating = n;
+  document.querySelectorAll('.star').forEach((s,i) => s.classList.toggle('selected', i < n));
+}
+
+function submitReview() {
+  const comment = document.getElementById('rv-comment').value.trim();
+  if (!selectedRating || !comment) { alert('Please provide a rating and comment.'); return; }
+  // Add to demo data
+  LokData.reviews.push({
+    id: `r_new_${Date.now()}`, vendor_id: vendor.id, vendor_name: vendor.name,
+    rating: selectedRating, comment,
+    cleanliness: parseInt(document.getElementById('rv-clean').value),
+    service_quality: parseInt(document.getElementById('rv-service').value),
+    created_at: new Date().toISOString().split('T')[0],
+    reviewer: 'You (Just Now)',
+  });
+  vendor.reviews_count++;
+  loadReviews();
+  switchTab('tab-reviews', document.querySelectorAll('.tab-btn')[1]);
+  showToast('Review submitted successfully!', 'success');
+}
+
+function submitComplaint() {
+  const type = document.getElementById('cp-type').value;
+  const desc = document.getElementById('cp-desc').value.trim();
+  if (!desc) { alert('Please describe the issue.'); return; }
+  LokData.complaints.push({
+    id: `c_new_${Date.now()}`, vendor_id: vendor.id, vendor_name: vendor.name, zone_name: vendor.zone_name,
+    type, description: desc, status: 'open', created_at: new Date().toISOString().split('T')[0], complainant: 'Anonymous'
+  });
+  vendor.complaints++;
+  document.getElementById('vp-complaints-big').textContent = vendor.complaints;
+  switchTab('tab-activity', document.querySelectorAll('.tab-btn')[0]);
+  showToast('Complaint submitted to Government Dashboard.', 'success');
+}
+
+function showToast(msg, type='info') {
+  const t = document.createElement('div');
+  t.style.cssText = `position:fixed;bottom:24px;right:24px;z-index:9999;
+    background:${type==='success'?'#2E7D32':'#E53935'};color:#fff;
+    padding:12px 20px;border-radius:6px;font-size:0.88rem;font-weight:600;
+    box-shadow:0 4px 16px rgba(0,0,0,0.3)`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+document.title = `${vendor.name} — LokVyapar`;
+</script>
+</body>
+</html>
